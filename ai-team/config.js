@@ -26,5 +26,6 @@ export const SOURCES = {
 export const LIMITS = {
   maxItemsToAnalyze: 60,        // số cơ hội gửi cho Analyst mỗi lượt
   topToDraft: 5,                // số việc tốt nhất để Worker viết đề xuất
-  minScore: 65,                 // điểm tối thiểu (0-100) để Worker xử lý
+  minScore: 65,                 // điểm tối thiểu (0-100) để Worker xử lý (chế độ AI)
+  minScoreFree: 40,             // điểm tối thiểu ở chế độ miễn phí
 };

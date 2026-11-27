@@ -31,3 +31,9 @@ Hoặc để GitHub tự chạy: thêm secrets `ANTHROPIC_API_KEY`, `BOT_TOKEN`,
 
 ## Chi phí
 Mỗi lượt khoảng 5-8 lần gọi Claude (Opus 5.5 mặc định). Muốn rẻ hơn: đặt `AI_MODEL=claude-sonnet-5-5`, tắt `webScout`, hoặc giảm `topToDraft` trong `config.js`.
+
+## 💸 Chế độ miễn phí (không cần nạp tiền API)
+```bash
+npm run free
+```
+Không có `ANTHROPIC_API_KEY` thì đội tự chuyển sang chế độ này: vẫn thu thập từ mọi nguồn, chấm điểm theo từ khoá trong `free.js`, lọc tin lừa đảo, dùng mẫu đề xuất có sẵn (bạn tự sửa trước khi gửi) và gửi Telegram. Chạy trên GitHub Actions cũng miễn phí (repo công khai, hoặc trong hạn mức miễn phí của repo riêng tư). Khi nạp lại tiền API, đặt `ANTHROPIC_API_KEY` là đội tự dùng lại AI.

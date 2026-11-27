@@ -7,11 +7,15 @@ import { fileURLToPath } from "node:url";
 import { FETCHERS } from "./sources.js";
 import { webScout, analyst, worker } from "./agents.js";
 import { SOURCES, LIMITS } from "./config.js";
+import { freeAnalyst, freeWorker } from "./free.js";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const DATA = path.join(here, "data");
 const SEEN_FILE = path.join(DATA, "seen.json");
 const DRY = process.argv.includes("--dry"); // chỉ thu thập, không gọi AI
+// Miễn phí: khi có --free hoặc chưa có API key -> dùng luật thay cho AI
+const FREE = process.argv.includes("--free") || !process.env.ANTHROPIC_API_KEY;
+if (FREE) console.log("💸 Chế độ miễn phí: không gọi Claude API");
 
 async function loadSeen() {
   try { return new Set(JSON.parse(await fs.readFile(SEEN_FILE, "utf8"))); } catch { return new Set(); }
@@ -34,7 +38,7 @@ async function runOnce() {
 
   // 1) Trinh sát: chạy song song tất cả nguồn
   const jobs = Object.entries(FETCHERS).filter(([k]) => SOURCES[k]);
-  if (SOURCES.webScout && !DRY) jobs.push(["webScout", webScout]);
+  if (SOURCES.webScout && !DRY && !FREE) jobs.push(["webScout", webScout]);
   const settled = await Promise.allSettled(jobs.map(([, fn]) => fn()));
   let items = [];
   settled.forEach((r, i) => {
@@ -50,16 +54,16 @@ async function runOnce() {
   if (!fresh.length) return;
 
   // 2) Phân tích viên chấm điểm
-  const verdicts = await analyst(fresh);
+  const verdicts = FREE ? freeAnalyst(fresh) : await analyst(fresh);
   const byId = new Map(fresh.map((x) => [x.id, x]));
   const ranked = verdicts
-    .filter((v) => byId.has(v.id) && v.scamRisk !== "high" && v.score >= LIMITS.minScore)
+    .filter((v) => byId.has(v.id) && v.scamRisk !== "high" && v.score >= (FREE ? LIMITS.minScoreFree : LIMITS.minScore))
     .sort((a, b) => b.score - a.score)
     .slice(0, LIMITS.topToDraft);
   console.log(`Phân tích xong: ${ranked.length} việc đạt chuẩn`);
 
   // 3) Thợ làm viết đề xuất cho từng việc tốt nhất (song song)
-  const drafts = await Promise.allSettled(ranked.map((v) => worker(byId.get(v.id), v)));
+  const drafts = await Promise.allSettled(ranked.map(async (v) => (FREE ? freeWorker : worker)(byId.get(v.id), v)));
 
   // 4) Báo cáo
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
@@ -68,7 +72,7 @@ async function runOnce() {
   ranked.forEach((v, i) => {
     const it = byId.get(v.id);
     const d = drafts[i];
-    const line = `${i + 1}. [${v.score}] ${it.title}\n   ${it.source} · ~$${v.estUsd} · ~${v.estHours}h · AI làm: ${v.aiCanDo}\n   ${v.reason}\n   ${it.url}`;
+    const line = `${i + 1}. [${v.score}] ${it.title}\n   ${it.source}${v.estUsd ? ` · ~$${v.estUsd}` : ""}${FREE ? "" : ` · ~${v.estHours}h · AI làm: ${v.aiCanDo}`}\n   ${v.reason}\n   ${it.url}`;
     summary += line + "\n\n";
     report += `## ${i + 1}. ${it.title}\n\n- Nguồn: ${it.source} – ${it.url}\n- Điểm: ${v.score} · Rủi ro lừa đảo: ${v.scamRisk}\n` +
       `- Ước tính: ~$${v.estUsd}, ~${v.estHours} giờ · AI tự làm: ${v.aiCanDo}\n- Nhận xét: ${v.reason}\n\n` +

@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node run.js --every 6",
     "once": "node run.js",
-    "dry": "node run.js --dry"
+    "dry": "node run.js --dry",
+    "free": "node run.js --free"
   },
   "license": "ISC",
   "dependencies": {
