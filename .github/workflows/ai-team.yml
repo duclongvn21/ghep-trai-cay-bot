@@ -1,0 +1,27 @@
+name: AI team – săn việc
+on:
+  schedule:
+    - cron: "17 */6 * * *"   # mỗi 6 giờ
+  workflow_dispatch: {}
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: ai-team } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/cache@v4
+        with:
+          path: ai-team/data
+          key: ai-team-data-${{ github.run_id }}
+          restore-keys: ai-team-data-
+      - run: npm ci
+      - run: node run.js
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with: { name: reports, path: ai-team/data/reports, if-no-files-found: ignore }

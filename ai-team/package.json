@@ -1,0 +1,17 @@
+{
+  "name": "ai-team",
+  "version": "1.0.0",
+  "description": "Đội AI săn việc freelance",
+  "main": "run.js",
+  "scripts": {
+    "start": "node run.js --every 6",
+    "once": "node run.js",
+    "dry": "node run.js --dry"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "zod": "^4.6.7"
+  },
+  "type": "module"
+}
